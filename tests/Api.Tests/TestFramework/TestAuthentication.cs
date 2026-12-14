@@ -1,0 +1,55 @@
+// <copyright file="TestAuthentication.cs" company="Defra">
+// Copyright (c) Defra. All rights reserved.
+// </copyright>
+
+namespace Defra.Livestock.Be4Fe.Cattle.Api.Tests.TestFramework;
+
+using Defra.Livestock.Be4Fe.Cattle.Api.Configuration;
+using Defra.Livestock.Be4Fe.Cattle.Api.Configuration.Options;
+using Defra.Livestock.Sdk.Core.Middleware.Headers;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+/// <summary>
+/// Wires the service-to-service API key scheme into the minimal test hosts the endpoint tests build.
+/// </summary>
+internal static class TestAuthentication
+{
+    public const string ApiKey = "test-api-key";
+
+    extension(IServiceCollection services)
+    {
+        public IServiceCollection AddTestServiceToServiceAuthentication(params string[] keys)
+        {
+            var settings = (keys.Length == 0 ? [ApiKey] : keys)
+                .Select((key, index) =>
+                    new KeyValuePair<string, string?>($"{ApiKeyAuthenticationOptions.SectionName}:Keys:{index}", key));
+
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+
+            services.AddLogging();
+            services.AddProblemDetails();
+
+            return services.AddServiceToServiceAuthentication(configuration);
+        }
+    }
+
+    extension(WebApplication app)
+    {
+        public WebApplication UseTestServiceToServiceAuthentication()
+        {
+            app.UseAuthentication();
+            app.UseAuthorization();
+            return app;
+        }
+
+        public HttpClient GetAuthenticatedTestClient()
+        {
+            var client = app.GetTestClient();
+            client.DefaultRequestHeaders.Add(RequestHeaderNames.ApiKey, ApiKey);
+            return client;
+        }
+    }
+}
