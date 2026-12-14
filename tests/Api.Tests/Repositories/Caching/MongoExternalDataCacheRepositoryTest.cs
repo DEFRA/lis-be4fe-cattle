@@ -7,7 +7,7 @@ namespace Defra.Livestock.Be4Fe.Cattle.Api.Tests.Repositories.Caching;
 using System.Reflection;
 using Defra.Livestock.Be4Fe.Cattle.Api.Models.Repositories.Caching;
 using Defra.Livestock.Be4Fe.Cattle.Api.Repositories.Caching;
-using Defra.Livestock.Be4Fe.Cattle.Api.Utils.Mongo;
+using Defra.Livestock.Sdk.Storage.Mongo;
 using Microsoft.Extensions.Logging.Abstractions;
 using MongoDB.Driver;
 
@@ -123,11 +123,6 @@ public sealed class MongoExternalDataCacheRepositoryTest
         public string? LastIndexName { get; private set; }
 
         public int ReplaceCount { get; private set; }
-
-        public IMongoClient GetClient()
-        {
-            throw new NotSupportedException();
-        }
 
         public IMongoDatabase GetDatabase()
         {

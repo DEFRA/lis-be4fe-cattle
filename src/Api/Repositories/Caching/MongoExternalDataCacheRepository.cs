@@ -6,26 +6,23 @@ namespace Defra.Livestock.Be4Fe.Cattle.Api.Repositories.Caching;
 
 using System.Text.Json;
 using Defra.Livestock.Be4Fe.Cattle.Api.Models.Repositories.Caching;
-using Defra.Livestock.Be4Fe.Cattle.Api.Utils.Mongo;
+using Defra.Livestock.Sdk.Storage.Mongo;
 using MongoDB.Driver;
 
-public sealed class MongoExternalDataCacheRepository : IExternalDataCacheRepository
+public sealed class MongoExternalDataCacheRepository(
+    IMongoDbClientFactory mongoDbClientFactory,
+    ILogger<MongoExternalDataCacheRepository> logger)
+    : IExternalDataCacheRepository
 {
     private const int IndexesNotCreated = 0;
     private const int IndexesBeingCreated = 1;
     private const int IndexesCreated = 2;
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
-    private readonly IMongoCollection<ExternalDataCacheDocument> collection;
-    private readonly ILogger<MongoExternalDataCacheRepository> logger;
-    private int indexState = IndexesNotCreated;
 
-    public MongoExternalDataCacheRepository(
-        IMongoDbClientFactory mongoDbClientFactory,
-        ILogger<MongoExternalDataCacheRepository> logger)
-    {
-        collection = mongoDbClientFactory.GetCollection<ExternalDataCacheDocument>("externalDataCache");
-        this.logger = logger;
-    }
+    private readonly IMongoCollection<ExternalDataCacheDocument> collection =
+        mongoDbClientFactory.GetCollection<ExternalDataCacheDocument>("externalDataCache");
+
+    private int indexState = IndexesNotCreated;
 
     public async Task<CacheLookupResult<T>?> GetAsync<T>(
         string cacheType,
@@ -49,7 +46,8 @@ public sealed class MongoExternalDataCacheRepository : IExternalDataCacheReposit
         return new CacheLookupResult<T>
         {
             Value = JsonSerializer.Deserialize<T>(entry.PayloadJson, SerializerOptions)
-                ?? throw new InvalidOperationException($"Could not deserialize cached payload for {normalisedKey}."),
+                    ?? throw new InvalidOperationException(
+                        $"Could not deserialize cached payload for {normalisedKey}."),
             ExpiresAtUtc = new DateTimeOffset(DateTime.SpecifyKind(entry.ExpiresAtUtc, DateTimeKind.Utc)),
         };
     }
@@ -103,12 +101,16 @@ public sealed class MongoExternalDataCacheRepository : IExternalDataCacheReposit
         try
         {
             await collection.Indexes.CreateOneAsync(expiryIndex, cancellationToken: cancellationToken);
+
             Volatile.Write(ref indexState, IndexesCreated);
         }
         catch (Exception ex)
         {
             Volatile.Write(ref indexState, IndexesNotCreated);
-            logger.LogWarning(ex, "Unable to create Mongo cache indexes. Continuing without them; the next cache call retries.");
+
+            logger.LogWarning(
+                ex,
+                "Unable to create Mongo cache indexes. Continuing without them; the next cache call retries.");
         }
     }
 }
