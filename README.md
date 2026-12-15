@@ -257,8 +257,14 @@ whatever the configuration says.
 
 ```bash
 dotnet test                             # unit and endpoint tests
+dotnet test --coverage --report-trx     # also write code coverage and a TRX report to TestResults
 dotnet format be4fe-cattle.slnx         # format the code; the build also runs StyleCop and Sonar analysers
 ```
+
+Tests run on [Microsoft.Testing.Platform](https://learn.microsoft.com/dotnet/core/testing/microsoft-testing-platform-intro)
+(MTP), set in `global.json`, rather than VSTest. The test project builds to an executable, so you can also run it
+directly, for example `dotnet run --project tests/Api.Tests -- --filter-method "*Health*"`. Options use MTP syntax,
+so `--logger` and `--collect` from VSTest do not apply.
 
 `tests/Api.Tests` covers authentication, the correlation ID check, error handling, the cattle API client, caching
 and every endpoint. The endpoint tests run in memory with the cattle API client and the MongoDB cache replaced, so
