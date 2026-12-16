@@ -5,7 +5,9 @@
 namespace Defra.Livestock.Be4Fe.Cattle.Api.Tests;
 
 using System.Runtime.CompilerServices;
-using Defra.Livestock.Be4Fe.Cattle.Api.Utils.Mongo;
+using Defra.Livestock.Sdk.Storage.Mongo;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 internal static class TestInitialization
 {
@@ -14,6 +16,14 @@ internal static class TestInitialization
     {
         // BSON class maps are cached on first use. Register the production conventions
         // before any test can create a map, even without starting the application.
-        MongoConventions.Register();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Mongo:DatabaseUri"] = "mongodb://localhost",
+                ["Mongo:DatabaseName"] = "be4fe-cattle-tests",
+            })
+            .Build();
+
+        new ServiceCollection().AddMongoDatabase(configuration);
     }
 }

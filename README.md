@@ -185,7 +185,7 @@ dotnet run --project src/Api --no-launch-profile
 These values match what the compose file sets, with the host names changed to `localhost`: MongoDB and
 `lis-api-cattle` publish ports 27017 and 8091 on the host. `lis-apps-cattle-home` still reaches the API at
 `host.docker.internal:8087` with the key `local-dev-be4fe-cattle-api-key`. `--no-launch-profile` stops the
-`Development` profile from replacing these values and moving the API to port 8085. Use `dotnet watch` in place of
+`Development` profile from replacing these values and moving the API to port 8081. Use `dotnet watch` in place of
 `dotnet run` to restart on changes. When done, press Ctrl+C and run `docker compose start lis-be4fe-cattle-home`.
 
 Then open <https://front-office.lis.defra/cattle> and sign in through the fake identity provider.
@@ -199,7 +199,7 @@ You can also run the API on its own with the `Development` launch profile:
 
 ```bash
 docker compose up -d mongodb
-dotnet run --project src/Api --launch-profile Development   # http://localhost:8085
+dotnet run --project src/Api --launch-profile Development   # http://localhost:8081
 ```
 
 `/health` and `/scalar/v1` work without any other service, because the cattle API options are only checked when a

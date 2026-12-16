@@ -19,7 +19,7 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
     /// <summary>
     /// Gets the request bodies, read when each request is sent (null when a request has no content).
     /// </summary>
-    public List<string?> RequestBodies { get; } = [];
+    private List<string?> RequestBodies { get; } = [];
 
     public StubHttpMessageHandler RespondWith(HttpStatusCode statusCode, string? json = null)
     {
@@ -31,27 +31,6 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
         return this;
     }
 
-    /// <summary>
-    /// Delays responding for <paramref name="delay"/> observing the caller's cancellation token,
-    /// so operations with a shorter timeout will be canceled before the response arrives.
-    /// </summary>
-    public StubHttpMessageHandler RespondWithDelay(TimeSpan delay, HttpStatusCode statusCode, string? json = null)
-    {
-        responses.Enqueue(async cancellationToken =>
-        {
-            await Task.Delay(delay, cancellationToken);
-            return new HttpResponseMessage(statusCode)
-            {
-                Content = json is null ? null : new StringContent(json, Encoding.UTF8, "application/json"),
-            };
-        });
-
-        return this;
-    }
-
-    /// <summary>
-    /// Fails the next request with <paramref name="exception"/>, as the transport does when the server cannot be reached.
-    /// </summary>
     public StubHttpMessageHandler FailWith(Exception exception)
     {
         responses.Enqueue(_ => throw exception);
@@ -59,7 +38,9 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
         return this;
     }
 
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
     {
         Requests.Add(request);
         RequestBodies.Add(request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken));

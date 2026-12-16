@@ -16,6 +16,7 @@ using Defra.Livestock.Be4Fe.Cattle.Api.MetaData;
 using Defra.Livestock.Be4Fe.Cattle.Api.Middleware;
 using Defra.Livestock.Be4Fe.Cattle.Api.Utils;
 using Defra.Livestock.Be4Fe.Cattle.Api.Utils.Logging;
+using Defra.Livestock.Sdk.Storage.Mongo;
 using Scalar.AspNetCore;
 using Serilog;
 using ApiExceptionHandler = Defra.Livestock.Be4Fe.Cattle.Api.Middleware.ApiExceptionHandler;
@@ -69,8 +70,8 @@ public class Program
         services.AddServiceToServiceAuthentication(configuration);
         services.AddValidation();
 
+        services.AddMongoDatabase(configuration);
         services.ConfigureDomainOptions(configuration);
-        services.ConfigureMongo(configuration);
         services.ConfigureDataCache(configuration);
         services.ConfigureStrategies();
         services.ConfigureDomainServices();
